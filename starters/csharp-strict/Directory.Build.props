@@ -1,0 +1,16 @@
+<!--
+  将本文件直接放在 .NET 解决方案根目录，即可一次性管住所有子项目：
+  1. 全局开启可空引用检查（Nullable），提前抓出 NullReferenceException
+  2. 开启最新推荐级 Roslyn 静态分析器（AnalysisLevel）
+  3. 将编译器告警升级为报错（TreatWarningsAsErrors），防止 AI 无视黄色警告继续往下写
+-->
+<Project>
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+</Project>

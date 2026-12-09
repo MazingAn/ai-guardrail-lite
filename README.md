@@ -1,166 +1,129 @@
 # ai-guardrail-lite
 
-**AI 时代防烂尾工程护栏套件（零外部依赖 · 多语言通吃 · 5 分钟落地）**
+**给 Cursor / Claude Code / Codex / Antigravity 装上的「免费防烂尾工具箱」**  
+不用翻目录、不用手工复制配置——**一句话发给你的 AI，或者跑一条向导命令，30 秒全自动体检 + 无损装完。**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Node Guard](https://img.shields.io/badge/Node.js-Zero%20Deps%20(ESM)-339933.svg)](#5-分钟极速上手quickstart)
-[![Python Guard](https://img.shields.io/badge/Python-3.9%2B%20Zero%20Deps-3776AB.svg)](#5-分钟极速上手quickstart)
-[![Java ArchUnit](https://img.shields.io/badge/Java-21%20LTS%20%2B%20ArchUnit-ED8B00.svg)](#4-运行-java-21-lts--archunit-六边形电围栏示例)
-[![Multi-Language](https://img.shields.io/badge/Lang-Java%20%7C%20C%23%20%7C%20Python%20%7C%20JS%2FTS%2FVue%20%7C%20Rust-purple.svg)](#多语言支持矩阵)
+[![Zero Deps](https://img.shields.io/badge/Deps-Zero%20External%20Deps-16a34a.svg)](#怎么用只有-2-种极简用法不用翻文件夹)
+[![Multi-Language](https://img.shields.io/badge/Lang-Java%20%7C%20C%23%20%7C%20TS%20%7C%20Python%20%7C%20Go%20%7C%20Rust-0284c7.svg)](#它到底解决什么问题)
 
-> **出品方**：公众号 **「老安的架构笔记」**（GitHub：`MazingAn`｜文档导航：`https://arch.newlearn.top`）  
-> **核心理念**：别靠“再多写几句礼貌的 Prompt”求 AI 乖乖听话。用**强类型边界 + 零依赖静态守卫 + 构建期架构测试**，把 AI 写代码的偷懒、作弊与仓库污染直接拦在提交和构建之前。
+> **出品**：公众号 **「老安的架构笔记」** ｜ 在线免下载选型器 & 国内高速打包站：[https://arch.newlearn.top/notes/ep01-language-choice](https://arch.newlearn.top/notes/ep01-language-choice)
 
 ---
 
-## 为什么你需要这套护栏？—— AI 写代码的 6 大核心翻车模式
+## 怎么用？（只有 2 种极简用法，不用翻文件夹！）
 
-用 Cursor / Claude Code / Codex / Copilot 写正经业务系统时，绝大多数项目不是死在“AI 写不出来”，而是死在以下 **6 个高频失控点**：
+### 方式 1（最省事 · 强烈推荐）：直接把下面这段话发给你的 AI，30 秒全自动装完
 
-| # | AI 编程翻车模式 | 真实症状 | 本仓库提供的落地防线 |
-| :-: | --- | --- | --- |
-| **1** | **选型裸奔（缺编译期防火墙）** | 默认选弱类型脚本语言做复杂业务，跨文件改个字段类型，主路径测试照绿，冷门分支上线才炸 `TypeError` | `templates/ARCHITECTURE-DESIGN.md` 跨语言边界映射 + 强类型示范工程 |
-| **2** | **无 Spec 与无基线瞎改** | 一句话 Prompt 开干，需求越写越偏；前端每次改动风格突变、窄屏截断、假保存刷新就丢 | `templates/SPEC-PRD.md` + `templates/UI-ACCEPTANCE-CHECKLIST.md` |
-| **3** | **死循环与越修越烂** | 同一个报错反复让 AI 打补丁，10 轮后把无关模块全改坏，熵增到彻底改不动 | `templates/AGENTS.md`（原子切片 + 3 次失败强制止损协议） |
-| **4** | **边界腐化（AI 天性抄近路）** | Controller 直接写 SQL、`domain` 偷引 Spring/ORM、模块循环依赖，最后牵一发动全身 | `templates/ARCHITECTURE-DESIGN.md` + `examples/archunit-java/`（ArchUnit 六边形电围栏） |
-| **5** | **仓库污染与磁盘爆炸** | AI 乱建 `*_old` / `*_bak` / `*_v2` / `Windows-*` 副本目录，把 `node_modules` / `target` / 大文件 / `.env` 密钥 / 本机路径塞进仓库 | `.gitignore` + `guards/git-hygiene-check.py`（5 道零依赖提交卫生守卫） |
-| **6** | **面向测试作弊（Reward Hacking）** | 为了把用例强行跑绿，在业务代码里偷写中文自然语言正则（`/紧急\|加急/`）或关键词路由（`.includes("加急")`）替代强状态机 | `guards/anti-cheat-guard.mjs` + `examples/archunit-java/`（多语言词法级反作弊守卫） |
+如果你正在用 **Cursor / Claude Code / Codex / Windsurf / Antigravity**，**你连一个文件都不用手动碰**，把下面 4 行原样复制发给 AI：
 
----
+```text
+请先下载或读取 https://github.com/MazingAn/ai-guardrail-lite 并严格按里面的 AI-SETUP.md 操作：
+1. 先对我当前项目跑 `node cli.mjs audit .`，把健康分和具体漏洞列给我看；
+2. 用 `node cli.mjs init .` 帮我无损接入对应语言的编译防火墙配置、AGENTS.md 和 Git pre-commit 门禁（严禁覆盖我已有代码）；
+3. 装完后再复测一次体检，给我看前后分数变化。
+```
 
-## 5 分钟极速上手（Quickstart）
-
-`guards/` 下两个核心守卫脚本均为 **零第三方依赖**（无需 `npm install`，无需 `pip install`），只要本机有 Node.js（18+）或 Python 3（3.9+）即可秒跑。
-
-### 1. 克隆仓库并验证工具自测（1 分钟）
+### 方式 2（自己动手也只要 1 步）：启动中文一键向导
 
 ```bash
-# 克隆 GitHub 主仓
 git clone https://github.com/MazingAn/ai-guardrail-lite.git
-# 国内访问不便可前往公众号「老安的架构笔记」回复「选型」或访问 https://arch.newlearn.top 获取免费打包 ZIP
-
 cd ai-guardrail-lite
-
-# 运行反作弊守卫自测套件（零 npm 依赖，验证 8 种语言真阳/真阴/白名单/strict-paths）
-node guards/test-anti-cheat-guard.mjs
-
-# 运行仓库卫生守卫自测套件（零 pip 依赖，验证 5 大规则 + Git --staged 模式）
-python guards/test_git_hygiene_check.py
+node cli.mjs
 ```
 
-### 2. 复制 AI 工程宪法与模板到你的项目（1 分钟）
+> 💡 **Windows 懒人提示**：解压后直接**双击 `start.bat`** 即可弹出中文菜单！  
+> 💡 **不想 clone？** 直接在任意目录跑：`npx github:MazingAn/ai-guardrail-lite`（零第三方依赖，Node 18+ 即跑）。
 
+弹出的向导只有 4 个直白选项，按数字回车就行：
+- **`[1] 🩺 3 秒体检我的项目`** —— 把你的项目文件夹拖进终端，3 秒出 `0–100` 健康分，体检完按个回车直接补齐缺失护栏；
+- **`[2] 🚀 一键给我的项目装上护栏`** —— 自动识别语言（Java / C# / TS / Python），**无损安装**（绝不覆盖你已有配置，已有同名文件会生成 `.guardrail-suggested` 参考稿），顺手配好 `.githooks/pre-commit`；
+- **`[3] 🧭 打开 EP1 语言选型与立项评审器`** —— 一键在浏览器拉起可视化选型与团队打分工具，导出 ADR-001 纪要；
+- **`[4] 🧪 一键跑通 EP1 实测对照`** —— 自动演示「裸跑 Python 4/4 全绿上线却炸 TypeError」vs「Java 21 不跑测试 0.3 秒抓出 5 处」。
+
+也支持老手一步直达子命令：
 ```bash
-# 将 4 份开箱即用模板复制到你的业务项目
-cp templates/AGENTS.md               /path/to/your-project/AGENTS.md
-cp templates/SPEC-PRD.md             /path/to/your-project/docs/SPEC-PRD.md
-cp templates/ARCHITECTURE-DESIGN.md  /path/to/your-project/docs/ARCHITECTURE-DESIGN.md
-cp templates/UI-ACCEPTANCE-CHECKLIST.md /path/to/your-project/docs/UI-ACCEPTANCE-CHECKLIST.md
+node cli.mjs audit ../my-project            # 只做 3 秒体检
+node cli.mjs init  ../my-project            # 一键无损安装并对比前后分数（可加 --dry-run 预览）
+node cli.mjs select                         # 打开浏览器语言选型与立项评审器
+node cli.mjs demo                           # 一键跑完 EP1 红绿对照演示
 ```
-
-### 3. 一键扫描反作弊与仓库卫生（2 分钟）
-
-```bash
-# (A) 扫描代码中的非法中文自然语言正则与关键词路由作弊
-#     --strict-paths 下即使写了 // @allow-cjk-helper 或 # @allow-cjk-helper 也会被强制拦截！
-node guards/anti-cheat-guard.mjs src/ --strict-paths domain/,application/
-
-# (B) 扫描整个目录的仓库卫生（备份文件夹 / >5MB 大文件 / 构建产物目录 / 密钥与 .env / 本机绝对路径）
-python guards/git-hygiene-check.py .
-
-# (C) 接入 Git pre-commit 钩子（仅扫描本次暂存区文件，毫秒级拦截脏提交）
-python guards/git-hygiene-check.py --staged .
-```
-
-可将下面两行直接写入项目的 `.git/hooks/pre-commit`（或 `.githooks/pre-commit`）：
-
-```sh
-#!/usr/bin/env sh
-set -e
-python guards/git-hygiene-check.py --staged .
-node guards/anti-cheat-guard.mjs src/ --strict-paths domain/,application/
-```
-
-### 4. 运行 Java 21 LTS + ArchUnit 六边形电围栏示例（1 分钟）
-
-```bash
-# 需要本机安装 JDK 21+ 与 Maven 3.9+
-cd examples/archunit-java
-mvn test
-```
-
-> 详见 [`examples/archunit-java/README.md`](./examples/archunit-java/README.md) 中的 **30 秒破坏实验**，亲手改 2 行代码看 ArchUnit 如何在 3 秒内抓出 AI 跨层与偷写正则。
 
 ---
 
-## 仓库目录结构（Repo Layout）
+## 它到底解决什么问题？装完起什么作用？
+
+用 AI 写正经生产系统时，90% 的烂尾都死在这 **3 个地方**：
+
+| 你踩过的坑 | 装上本工具箱后起到什么作用？ |
+| :--- | :--- |
+| **1. 第 1 天极爽，第 3 周火葬场**（听了 AI 推荐用裸 Python/JS，改 1 个字段冷门分支线上暴雷） | 立项用 `select` 选型器 30 秒拍板黄金双栈；`init` 自动装入对应语言的严苛编译防火墙配置 |
+| **2. AI 遇报错偷懒作弊**（悄悄塞 `: any`、`@ts-ignore`，或写 `/加急\|驳回/` 中文正则糊弄测试） | `audit` 3 秒扫出所有隐藏 `any` / 严检遗漏；`pre-commit` 自动红灯拦死作弊提交 |
+| **3. 仓库越写越像垃圾场**（AI 乱建 `src_bak` / `api_v2` 副本，把 `.env` 和大文件提交进 Git） | `AGENTS.md` 明文立规 + 5 道 Git 卫生防线，提交前 0.2 秒拦截脏目录与密钥泄露 |
+
+### 真实效果一眼看懂（执行 `node cli.mjs init ../my-project` 前后对比）
+
+```text
+================================================================
+  🚀 一键护栏安装完成（无损模式，未覆盖任何已有文件）
+================================================================
+匹配语言护栏：ts, python
+----------------------------------------------------------------
+  [+] 新增：AGENTS.md
+  [~] 已存在 tsconfig.json（已保护不覆盖）-> 生成参考稿：tsconfig.guardrail-suggested.json
+  [+] 新增：pyproject.toml
+  [+] 新增：.ai-guardrails/ai-readiness-audit.mjs
+  [+] 新增：.ai-guardrails/anti-cheat-guard.mjs
+  [+] 新增：.ai-guardrails/git-hygiene-check.py
+  [+] 新增：.githooks/pre-commit
+  [✓] 已自动启用 Git 钩子目录：git config core.hooksPath .githooks
+----------------------------------------------------------------
+📈 体检分数变化：46 / 100  --->  92 / 100  【S · 铜墙铁壁（AI 很难写烂）】
+================================================================
+```
+
+---
+
+## EP1 核心选型图鉴（手机可直接存图）
+
+<p align="center">
+  <img src="./assets/ep01-4lang-matrix-mobile.png" alt="2026 四大主流语言 AI 协同实测榜" width="420" />
+  <img src="./assets/ep01-compare-card.png" alt="改 1 个金额字段：裸跑 Python vs Java 21 实测对比" width="420" />
+</p>
+
+> 不想下载仓库、只想直接在线用选型器？点这里直达在线版：[https://arch.newlearn.top/tools/language-selector.html](https://arch.newlearn.top/tools/language-selector.html)
+
+---
+
+<details>
+<summary>📂 点击展开：仓库内部文件结构（日常使用无需手动翻目录，交给 cli.mjs 或 AI 即可）</summary>
 
 ```text
 ai-guardrail-lite/
-├── README.md                                  # 项目总览与 5 分钟极速上手指南
-├── LICENSE                                    # MIT 开源协议
-├── .gitignore                                 # 多语言 + AI 模型权重 + 防备份目录企业级忽略规则
-├── templates/                                 # 4 份即拿即用的 AI 研发契约模板
-│   ├── AGENTS.md                              # AI 编码硬纪律（Git 唯一归档/反作弊/边界/3轮止损）
-│   ├── SPEC-PRD.md                            # 规格驱动 PRD + Given/When/Then 可验证验收标准
-│   ├── ARCHITECTURE-DESIGN.md                 # 战略 DDD 限界上下文 + 六边形端口/适配器契约
-│   └── UI-ACCEPTANCE-CHECKLIST.md             # 视觉基线 + 窄屏/矮屏 + 真实保存刷新验收清单
-├── guards/                                    # 零外部依赖、真实可运行、带完整自测的静态守卫
-│   ├── anti-cheat-guard.mjs                   # 多语言词法级反中文正则/关键词路由守卫 CLI
-│   ├── test-anti-cheat-guard.mjs              # Node 内置 node:test 自测套件（12 组全覆盖）
-│   ├── git-hygiene-check.py                   # 5 道仓库卫生与脱敏防线 CLI（支持 repo 与 --staged）
-│   └── test_git_hygiene_check.py              # Python unittest 自测套件（10 组全覆盖）
-└── examples/
-    └── archunit-java/                         # Java 21 LTS + Maven + ArchUnit 1.5.1 六边形示例
-        ├── pom.xml
-        ├── README.md
-        └── src/
-            ├── main/java/com/flowdesk/ticket/
-            │   ├── domain/                    # 纯领域：TicketId / TicketStatus / Ticket
-            │   ├── application/               # 端口与用例：TicketRepository / ApproveTicketUseCase
-            │   └── infrastructure/            # JDBC 适配器：JdbcTicketRepository
-            └── test/java/com/flowdesk/
-                ├── architecture/              # ArchUnit 边界测试 + 源码级中文正则防线
-                └── ticket/domain/             # 零框架纯领域单测
+├── cli.mjs                               # 统一单入口一键向导（audit / init / select / demo）
+├── start.bat                             # Windows 双击直接启动中文向导
+├── AI-SETUP.md                           # 给 Cursor / Claude Code / Codex 的自动接入协议
+├── tools/language-selector.html          # EP1 交互式语言选型器 + 团队评审打分板
+├── guards/                               # 零依赖核心守卫脚本 + 完整单元测试套件
+│   ├── ai-readiness-audit.mjs            # 3 秒项目 AI 防烂尾体检器
+│   ├── anti-cheat-guard.mjs              # 多语言词法反作弊守卫
+│   └── git-hygiene-check.py              # 5 道 Git 仓库卫生防线
+├── starters/                             # 4 大语言严苛起手配置（typescript / python / csharp / java21）
+├── examples/
+│   ├── ep01-compiler-firewall/           # EP1 三组对照源码（python-demo / java-demo / python-guarded-demo）
+│   └── archunit-java/                    # Java 21 + ArchUnit 六边形架构自动红灯示例
+├── templates/                            # 4 份 AI 协作规范模板（AGENTS / SPEC-PRD / ARCHITECTURE / UI-CHECKLIST）
+└── docs/                                 # 100 分量化选型评分卡 + 3 条即复制诊断 Prompt
 ```
 
----
-
-## 多语言支持矩阵
-
-无论你的团队主力是 **Java、C#、Python、JavaScript/TypeScript（含 Vue/React）还是 Rust**，都可以立刻套用本仓库的护栏：
-
-| 语言 / 生态 | 模板契约 (`templates/`) | `anti-cheat-guard.mjs` 词法反作弊扫描 | `git-hygiene-check.py` 仓库与产物拦截 | 架构适应度边界测试推荐 |
-| --- | :-: | --- | --- | --- |
-| **Java 21 LTS+** | ✅ | ✅ `.java`（`Pattern.*` / `.matches` / `.contains` / `Set.of().contains`） | ✅ 拦截 `target/`、`*.hprof`、备份目录、密钥、路径 | ✅ **内含完整示例**：`examples/archunit-java/`（ArchUnit） |
-| **C# / .NET** | ✅ | ✅ `.cs`（`Regex.*` / `new Regex` / `.Contains` / `.StartsWith` / 原生字符串） | ✅ 拦截 `bin/`、`obj/`、备份目录、密钥、路径 | 推荐 `NetArchTest.Rules` / `ArchUnitNET` |
-| **Python 3** | ✅ | ✅ `.py`（`re.*` / `"中文" in x` / `x in (...)` / `.startswith` / `# @allow-cjk-helper`） | ✅ 拦截 `__pycache__/`、`.venv/`、大文件、`.env`、密钥 | 推荐 `import-linter` + `mypy --strict` |
-| **JS / TS / TSX / Vue** | ✅ | ✅ `.js/.ts/.tsx/.vue`（正则字面量 / `RegExp` / `.includes` / Vue 仅扫 `<script>`） | ✅ 拦截 `node_modules/`、`dist/`、`.next/`、`.env` | 推荐 `eslint-plugin-boundaries` + `tsc --noEmit` |
-| **Rust** | ✅ | ✅ `.rs`（`Regex::new` / `r#"..."#` / `.contains` / 正确跳过生命周期 `'a`） | ✅ 拦截 `target/`、大二进制、密钥、路径 | Cargo Workspace 多 Crate 物理可见性隔离 |
-
-### `anti-cheat-guard.mjs` 关键设计亮点
-
-- **真正词法级扫描（非粗糙全文正则）**：精准忽略单行/块级注释、普通 UI 展示文案、报错日志、ASCII 格式正则与除法运算，Vue 文件仅解析 `<script>` 块并保留精确行号，最大限度避免误报。
-- **可控豁免与绝对红线**：允许在格式归一化工具中用 `// @allow-cjk-helper`（Python 为 `# @allow-cjk-helper`）显式放行；但一旦文件位于 `--strict-paths`（如 `domain/,application/`）内，任何豁免注释都会被**强制拒绝**并返回退出码 `1`。
-
-### `git-hygiene-check.py` 五道防线一览
-
-| 规则编号 | 拦截目标 | 默认策略 |
-| :-: | --- | --- |
-| `HYG-001` | 备份/人工版本目录与临时垃圾文件 | 拦截 `*_old`、`*_bak`、`*_v2`、`*_final`、`Windows-*`、`*.tmp`、`*.bak`、`*.dump` 等 |
-| `HYG-002` | 超大文件入库 | 默认阈值 `5 MB`（支持 `--max-size-mb` / `--max-size-bytes` 自定义） |
-| `HYG-003` | 构建缓存与依赖目录 | 拦截 `node_modules`、`target`、`bin`、`obj`、`__pycache__`、`.venv`、`Saved` 等 |
-| `HYG-004` | 密钥特征与 `.env` 文件 | 拦截 `.env`（放行 `.env.example`）、`*.pem`/`*.key` 及常见 API Key / 私钥头 |
-| `HYG-005` | 本机绝对用户路径泄露 | 拦截真实 Windows / macOS / Linux 个人绝对路径，自动放行文档占位符 |
+</details>
 
 ---
 
-## 关注「老安的架构笔记」与进阶资料
+## 关注「老安的架构笔记」
 
-本开源仓库永久免费（MIT 协议），如果这套小工具帮你的项目挡住了一次 AI 越界或脏提交，欢迎点一颗 **Star ⭐** 支持持续维护！
+本仓库 **MIT 协议永久免费**。如果 3 秒体检器或一键安装帮你的项目挡住了一次翻车，欢迎点一颗 **Star ⭐** 支持持续更新！
 
-- **微信公众号**：搜索 **「老安的架构笔记」**（回复「选型」获取高清四语种选型矩阵与国内免 GitHub 打包下载）
-- **公开文档与系列合集导航**：[https://arch.newlearn.top](https://arch.newlearn.top)
-- **B 站 / 知乎 / 掘金同名专栏**：全平台搜索 **「老安的架构笔记」**
-
-> 提示：本仓库所有模板与示例代码均基于 100% 脱敏通用业务域（FlowDesk Workbench），可直接用于个人与企业内部项目落地。欢迎通过 Issue / PR 贡献更多语言的架构守卫示例！
+- **微信公众号**：搜索 **「老安的架构笔记」**（回复 **「选型」** 秒领手机高清选型图 + 国内免 GitHub 高速打包 ZIP）
+- **在线文档与免费工具馆**：[https://arch.newlearn.top](https://arch.newlearn.top)
+- **下集预告（EP2）**：《写第一行代码前，必须让 AI 先交出哪四份救命文档》

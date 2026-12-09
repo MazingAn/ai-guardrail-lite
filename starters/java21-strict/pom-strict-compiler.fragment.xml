@@ -1,0 +1,19 @@
+<!--
+  Maven 编译严格门禁片段（放入你的 pom.xml <build><plugins> 中）：
+  锁死 Java 21 LTS 字节码目标，开启全量 Lint 告警并把告警升级为编译报错（-Werror），
+  阻止 AI 留下未检查强转、弃用 API 或静默类型擦除隐患。
+-->
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <version>3.13.0</version>
+  <configuration>
+    <release>21</release>
+    <encoding>UTF-8</encoding>
+    <compilerArgs>
+      <arg>-Xlint:all,-serial,-processing</arg>
+      <arg>-Werror</arg>
+      <arg>-parameters</arg>
+    </compilerArgs>
+  </configuration>
+</plugin>

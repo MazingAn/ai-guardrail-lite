@@ -1,0 +1,35 @@
+{
+  "name": "ai-guardrail-lite",
+  "version": "1.1.0",
+  "description": "Zero-dependency AI coding readiness auditor, EP1 language selector, 4-language strict starters, and pre-commit guardrails.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "ai-guardrail": "./cli.mjs"
+  },
+  "scripts": {
+    "start": "node cli.mjs",
+    "audit": "node cli.mjs audit",
+    "demo": "node cli.mjs demo",
+    "select": "node cli.mjs select",
+    "test": "node guards/test-ai-readiness-audit.mjs && node guards/test-anti-cheat-guard.mjs && node guards/test-cli.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MazingAn/ai-guardrail-lite.git"
+  },
+  "keywords": [
+    "ai-coding",
+    "cursor",
+    "claude-code",
+    "guardrails",
+    "architecture",
+    "typescript",
+    "python",
+    "java",
+    "csharp"
+  ]
+}

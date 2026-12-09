@@ -1,0 +1,29 @@
+# Python 强类型防火墙起手配置（配合 mypy / pyright / ruff）
+# 适用场景：必须用 Python 扛 3 个月以上中大型后端业务时，防止裸跑第 3 周重构暴雷
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+disallow_any_explicit = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+check_untyped_defs = true
+warn_return_any = true
+warn_unreachable = true
+warn_unused_ignores = true
+no_implicit_optional = true
+
+[tool.pyright]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+reportUnknownMemberType = "error"
+reportUnknownVariableType = "error"
+reportUnnecessaryTypeIgnoreComment = "error"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ANN"]
+ignore = ["ANN101", "ANN102"]

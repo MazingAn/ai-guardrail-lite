@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 时代语言选型与立项评审器 · 老安的架构笔记</title>
+  <style>
+    :root {
+      --bg: #f3f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --primary: #0f2942;
+      --accent: #0284c7;
+      --accent-soft: #e0f2fe;
+      --border: #dbe4f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --danger: #b91c1c;
+      --danger-bg: #fee2e2;
+      --java: #ea580c;
+      --csharp: #7c3aed;
+      --ts: #2563eb;
+      --py: #059669;
+      --go: #0891b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.6;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0b1f33 0%, #103456 60%, #0d4a75 100%);
+      color: #f8fafc;
+      padding: 28px 20px 26px;
+      border-bottom: 3px solid #38bdf8;
+    }
+    .hero-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+    }
+    .kicker {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.08em;
+      margin-bottom: 10px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3.2vw, 30px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 14px;
+      color: #cbd5e1;
+      max-width: 680px;
+    }
+    .mode-tabs {
+      display: flex;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.45);
+      padding: 5px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .mode-tab {
+      background: transparent;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mode-tab.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 22px auto 60px;
+      padding: 0 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.05);
+      margin-bottom: 18px;
+    }
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .card-sub {
+      margin: 0 0 16px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .q-group {
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .q-group:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+    .q-label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 8px;
+    }
+    .opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .opt-btn {
+      background: var(--surface-soft);
+      border: 1.5px solid var(--border);
+      color: #334155;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .opt-btn:hover { border-color: #38bdf8; color: var(--primary); }
+    .opt-btn.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: #0369a1;
+      font-weight: 800;
+    }
+
+    .verdict-box {
+      background: linear-gradient(135deg, #0f2942 0%, #163a5c 100%);
+      color: #f8fafc;
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+    }
+    .verdict-tag {
+      display: inline-block;
+      background: #38bdf8;
+      color: #082f49;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+    .verdict-title {
+      margin: 0 0 6px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .verdict-desc {
+      margin: 0;
+      font-size: 13.5px;
+      color: #cbd5e1;
+      line-height: 1.65;
+    }
+    .dual-pills {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 14px;
+    }
+    @media (max-width: 560px) { .dual-pills { grid-template-columns: 1fr; } }
+    .dual-pill {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+    .dual-pill small {
+      display: block;
+      font-size: 11px;
+      color: #7dd3fc;
+      margin-bottom: 2px;
+    }
+    .dual-pill strong {
+      font-size: 13px;
+      color: #ffffff;
+    }
+
+    .alert-box {
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .alert-warn { background: var(--warn-bg); border: 1px solid #fcd34d; color: #78350f; }
+    .alert-ok { background: var(--ok-bg); border: 1px solid #86efac; color: #14532d; }
+
+    .rank-row {
+      margin-bottom: 11px;
+    }
+    .rank-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .rank-bar-bg {
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .rank-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .rank-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .code-pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 13px 14px;
+      font-family: Consolas, Menlo, Monaco, monospace;
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      margin: 8px 0 0;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-outline { background: #f1f5f9; color: var(--primary); border: 1px solid #cbd5e1; }
+    .btn-outline:hover { background: #e2e8f0; }
+
+    /* Review Board sliders */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 185px 1fr 56px;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 12px;
+      font-size: 13.5px;
+    }
+    @media (max-width: 600px) { .slider-row { grid-template-columns: 1fr 50px; } }
+    .slider-row input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .weight-badge {
+      text-align: center;
+      background: var(--accent-soft);
+      color: #0369a1;
+      font-family: Consolas, monospace;
+      font-weight: 800;
+      border-radius: 6px;
+      padding: 3px 6px;
+      font-size: 12.5px;
+    }
+
+    table.matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+    table.matrix th, table.matrix td {
+      border: 1px solid var(--border);
+      padding: 9px 8px;
+      text-align: center;
+    }
+    table.matrix th {
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    table.matrix td:first-child, table.matrix th:first-child { text-align: left; }
+    table.matrix tr:nth-child(even) { background: var(--surface-soft); }
+    table.matrix tr.total-row {
+      background: var(--accent-soft);
+      font-weight: 900;
+      color: var(--primary);
+    }
+
+    .toast {
+      position: fixed;
+      top: 18px;
+      right: 20px;
+      background: #065f46;
+      color: #ecfdf5;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 999;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .hidden { display: none; }
+    .footer-note {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="kicker">EP1 免费配套工具 · 老安的架构笔记</div>
+        <h1>AI 时代语言选型与立项评审器</h1>
+        <p>30 秒根据你的真实项目条件推荐「核心主干 + 外围特种兵」落地方案，并一键生成团队立项 ADR 评审记录与专属 AGENTS.md 语言防火墙段落（纯本地离线运行，零数据上传）。</p>
+      </div>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabWizard" onclick="switchMode('wizard')">🧭 30 秒智能选型</button>
+        <button class="mode-tab" id="tabReview" onclick="switchMode('review')">📊 团队评审打分板</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+    <!-- ==================== MODE A: WIZARD ==================== -->
+    <section id="modeWizard" class="grid-2">
+      <div class="card">
+        <h2>第 1 步：勾选你的项目真实条件</h2>
+        <p class="card-sub">没有“最好的语言”，只有最匹配你项目周期与团队基因的防烂尾组合。</p>
+
+        <div class="q-group">
+          <span class="q-label">1. 项目预计生命周期</span>
+          <div class="opts" data-key="lifecycle">
+            <button class="opt-btn" data-val="throwaway">几天~2周小工具/Demo</button>
+            <button class="opt-btn" data-val="mvp">1~3个月探索验证</button>
+            <button class="opt-btn selected" data-val="prod">3个月+ 正经业务系统</button>
+            <button class="opt-btn" data-val="core">1年以上核心生产底座</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <span class="q-label">2. 核心业务形态</span>
+          <div class="opts" data-key="domain">
+            <button class="opt-btn selected" data-val="enterprise">企业后台 / 审批 / SaaS / ERP</button>
+            <button class="opt-btn" data-val="web">轻量全栈 Web / 内容站 / BFF</button>
+            <button class="opt-btn" data-val="desktop">重型桌面 / 工业软件 / 游戏工具</button>
+            <button class="opt-btn" data-val="ai_data">AI 算法编排 / 数据清洗 / 自动化脚本</button>
+            <button class="opt-btn" data-val="high_perf">高并发网关 / 云原生微服务</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <span class="q-label">3. 团队现有主力语言基因</span>
+          <div class="opts" data-key="team">
+            <button class="opt-btn selected" data-val="java">Java / Spring 为主</button>
+            <button class="opt-btn" data-val="csharp">C# / .NET 为主</button>
+            <button class="opt-btn" data-val="ts">前端 / Node / TS 为主</button>
+            <button class="opt-btn" data-val="python">Python 为主</button>
+            <button class="opt-btn" data-val="go">Go 为主</button>
+            <button class="opt-btn" data-val="solo">独立开发 / 无包袱重选</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <span class="q-label">4. 项目现状（全新立项 vs 已有老项目）</span>
+          <div class="opts" data-key="legacy">
+            <button class="opt-btn selected" data-val="greenfield">全新立项（Day 0）</button>
+            <button class="opt-btn" data-val="legacy_dyn">已有 Python / 纯 JS 老项目在跑</button>
+            <button class="opt-btn" data-val="legacy_typed">已有强类型老项目需要规范 AI</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <span class="q-label">5. AI 写代码占比预期</span>
+          <div class="opts" data-key="aiRatio">
+            <button class="opt-btn" data-val="low">辅助补全（&lt;30%）</button>
+            <button class="opt-btn selected" data-val="high">AI 主力编写（60%~85%）</button>
+          </div>
+        </div>
+
+        <div class="q-group">
+          <span class="q-label">6. 国内招聘与既有中台约束</span>
+          <div class="opts" data-key="hiring">
+            <button class="opt-btn selected" data-val="cn_team">需在国内扩招 / 对接常规中台</button>
+            <button class="opt-btn" data-val="fixed_team">固定熟手小团队 / 个人项目</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>第 2 步：推荐落地架构方案</h2>
+          <p class="card-sub">随左侧选择实时计算，优先保证「编译期免费拦错 + 最低改造成本」。</p>
+
+          <div class="verdict-box">
+            <span class="verdict-tag" id="verdictTag">推荐方案</span>
+            <h3 class="verdict-title" id="verdictTitle">—</h3>
+            <p class="verdict-desc" id="verdictDesc">—</p>
+            <div class="dual-pills">
+              <div class="dual-pill">
+                <small>核心业务主干</small>
+                <strong id="pillBackend">—</strong>
+              </div>
+              <div class="dual-pill">
+                <small>前端 / 交互层</small>
+                <strong id="pillFrontend">—</strong>
+              </div>
+              <div class="dual-pill">
+                <small>外围验收 / 特种兵</small>
+                <strong id="pillSpecOps">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div id="verdictAlert" class="alert-box alert-ok"></div>
+
+          <div id="scoreBars"></div>
+        </div>
+
+        <div class="card">
+          <h2>第 3 步：直接带走的立项交付物</h2>
+          <p class="card-sub">可直接粘进项目根目录的 AGENTS.md，或复制为团队立项评审纪要（ADR-001）。</p>
+
+          <pre id="generatedAgents" class="code-pre"></pre>
+          <div class="action-row">
+            <button class="btn btn-primary" onclick="copyAiSetupPrompt()">🤖 一句话发给 AI 自动装进项目</button>
+            <button class="btn btn-outline" onclick="copyAgents()">📋 复制 AGENTS.md 段落</button>
+            <button class="btn btn-outline" onclick="copyAdr()">📄 复制立项纪要 (ADR-001)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODE B: REVIEW BOARD ==================== -->
+    <section id="modeReview" class="hidden">
+      <div class="card">
+        <h2>团队立项评审打分板（可调 5 维权重）</h2>
+        <p class="card-sub">开技术选型评审会时，直接和团队一起拖动各维度权重（自动归一化为 100 分），透明算出最契合当前业务的主力语言。</p>
+
+        <div class="slider-row">
+          <strong>1. 编译期幻觉拦截力</strong>
+          <input type="range" id="w1" min="5" max="50" value="30" oninput="renderReviewBoard()" />
+          <span class="weight-badge" id="w1v">30%</span>
+        </div>
+        <div class="slider-row">
+          <strong>2. 架构边界护栏成熟度</strong>
+          <input type="range" id="w2" min="5" max="45" value="25" oninput="renderReviewBoard()" />
+          <span class="weight-badge" id="w2v">25%</span>
+        </div>
+        <div class="slider-row">
+          <strong>3. AI 语料与范式稳定度</strong>
+          <input type="range" id="w3" min="5" max="40" value="20" oninput="renderReviewBoard()" />
+          <span class="weight-badge" id="w3v">20%</span>
+        </div>
+        <div class="slider-row">
+          <strong>4. 团队协作与国内生态</strong>
+          <input type="range" id="w4" min="0" max="40" value="15" oninput="renderReviewBoard()" />
+          <span class="weight-badge" id="w4v">15%</span>
+        </div>
+        <div class="slider-row">
+          <strong>5. 原型与黑盒脚本效率</strong>
+          <input type="range" id="w5" min="0" max="40" value="10" oninput="renderReviewBoard()" />
+          <span class="weight-badge" id="w5v">10%</span>
+        </div>
+
+        <div style="overflow-x: auto;">
+          <table class="matrix" id="reviewTable"></table>
+        </div>
+
+        <div class="action-row">
+          <button class="btn btn-primary" onclick="copyReviewMarkdown()">📋 导出评审打分表 (Markdown)</button>
+          <button class="btn btn-outline" onclick="resetWeights()">↺ 恢复老安默认权重 (30/25/20/15/10)</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      开源项目 <strong>MazingAn/ai-guardrail-lite</strong>（MIT 永久免费）· 配套命令：<code>node guards/ai-readiness-audit.mjs /你的项目路径</code> 3 秒给现有项目做防烂尾体检
+    </p>
+  </main>
+
+  <script>
+    const state = {
+      lifecycle: 'prod',
+      domain: 'enterprise',
+      team: 'java',
+      legacy: 'greenfield',
+      aiRatio: 'high',
+      hiring: 'cn_team'
+    };
+
+    // Baseline 0-100 raw capability scores per dimension [compile, archFence, aiCorpus, cnEco, scriptSpeed]
+    const LANG_BASE = {
+      java:   { name: 'Java 21 LTS',      color: '#ea580c', raw: [97, 100, 95, 100, 70], starter: 'starters/java21-strict/ + examples/archunit-java/' },
+      csharp: { name: 'C# / .NET 8–10',   color: '#7c3aed', raw: [97,  96, 85,  73, 70], starter: 'starters/csharp-strict/Directory.Build.props' },
+      ts:     { name: 'TypeScript Strict',color: '#2563eb', raw: [77,  68, 90,  87, 90], starter: 'starters/typescript-strict/' },
+      python: { name: 'Python (补护栏版)', color: '#059669', raw: [43,  56, 95,  87, 100], starter: 'starters/python-guarded/pyproject.strict.toml' },
+      go:     { name: 'Go 1.23+',         color: '#0891b2', raw: [88,  78, 86,  85, 78], starter: 'go vet + golangci-lint + AGENTS.md' }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function switchMode(mode) {
+      document.getElementById('modeWizard').classList.toggle('hidden', mode !== 'wizard');
+      document.getElementById('modeReview').classList.toggle('hidden', mode !== 'review');
+      document.getElementById('tabWizard').classList.toggle('active', mode === 'wizard');
+      document.getElementById('tabReview').classList.toggle('active', mode === 'review');
+      if (mode === 'review') renderReviewBoard();
+    }
+
+    document.querySelectorAll('.opts').forEach((group) => {
+      const key = group.dataset.key;
+      group.querySelectorAll('.opt-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          group.querySelectorAll('.opt-btn').forEach((b) => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          state[key] = btn.dataset.val;
+          computeRecommendation();
+        });
+      });
+    });
+
+    function computeRecommendation() {
+      // Dynamic weights based on wizard state
+      const scores = { java: 78, csharp: 74, ts: 72, python: 62, go: 72 };
+
+      if (state.lifecycle === 'throwaway') {
+        scores.python += 32; scores.ts += 22; scores.java -= 24; scores.csharp -= 20;
+      } else if (state.lifecycle === 'mvp') {
+        scores.ts += 14; scores.python += 10; scores.java += 4; scores.csharp += 4;
+      } else if (state.lifecycle === 'prod') {
+        scores.java += 14; scores.csharp += 12; scores.go += 10; scores.ts += 6; scores.python -= 10;
+      } else if (state.lifecycle === 'core') {
+        scores.java += 18; scores.csharp += 16; scores.go += 12; scores.ts += 2; scores.python -= 16;
+      }
+
+      if (state.domain === 'enterprise') { scores.java += 14; scores.csharp += 11; scores.go += 4; }
+      if (state.domain === 'web') { scores.ts += 18; scores.java += 4; scores.go += 6; }
+      if (state.domain === 'desktop') { scores.csharp += 22; scores.java -= 8; scores.python -= 10; }
+      if (state.domain === 'ai_data') { scores.python += 26; scores.ts += 4; scores.java -= 8; }
+      if (state.domain === 'high_perf') { scores.go += 22; scores.java += 8; scores.csharp += 8; scores.python -= 14; }
+
+      if (state.team === 'java') scores.java += 14;
+      if (state.team === 'csharp') scores.csharp += 16;
+      if (state.team === 'ts') scores.ts += 14;
+      if (state.team === 'python') scores.python += 14;
+      if (state.team === 'go') scores.go += 16;
+
+      if (state.aiRatio === 'high' && state.lifecycle !== 'throwaway') {
+        scores.java += 6; scores.csharp += 6; scores.go += 5; scores.ts += 4; scores.python -= 6;
+      }
+
+      if (state.hiring === 'cn_team') {
+        scores.java += 7; scores.ts += 3; scores.csharp -= 5;
+      } else {
+        scores.csharp += 5; scores.go += 3;
+      }
+
+      const ranked = Object.entries(scores)
+        .map(([id, val]) => ({ id, score: Math.max(35, Math.min(99, Math.round(val))), ...LANG_BASE[id] }))
+        .sort((a, b) => b.score - a.score);
+
+      const top = ranked[0];
+      let tag = '推荐黄金双栈';
+      let title = '';
+      let desc = '';
+      let backend = top.name;
+      let frontend = state.domain === 'ai_data' && state.lifecycle === 'throwaway' ? '无需前端 / 极简 CLI' : 'TypeScript Strict（禁 any）';
+      let specOps = 'Python 黑盒验收 / 数据脚本';
+      let alertHtml = '';
+      let alertClass = 'alert-ok';
+
+      if (state.legacy === 'legacy_dyn') {
+        tag = '存量老项目止血方案（严禁盲目重写）';
+        title = '保留现有动态栈 + 3 步渐进补齐类型防火墙';
+        desc = '手里已有跑着的 Python / JS 老系统，头脑一热推翻重写风险远大于收益。正确动作是：今天锁 API 出入口（Pydantic/Zod），本周对 git diff 增量文件卡严格检查，把新债彻底拦死。';
+        backend = '保留现有主干 + 补强类型门禁';
+        frontend = '新增页面锁定 TypeScript Strict';
+        specOps = '运行 ai-readiness-audit.mjs 查现状';
+        alertClass = 'alert-warn';
+        alertHtml = '<strong>⚠️ 老项目铁律：</strong>不要一次性对 10 万行老代码全量跑 <code>mypy --strict</code> 报几千错把团队劝退！请把检查只挂在 <code>git diff</code> 新增/修改文件上，实现“旧债冻结、新债必拦”。';
+      } else if (state.lifecycle === 'throwaway') {
+        tag = '短周期轻装快跑';
+        title = top.id === 'ts' ? 'TypeScript / Node 极速原型' : 'Python 极速脚本 / 原型';
+        desc = '几天到两周用完即扔的小工具、数据清洗或验证原型，不需要上重型 Java/C# 脚手架，效率优先，跑完能交付就是胜利。';
+        backend = top.id === 'ts' ? 'Node + TypeScript' : 'Python 3.11+';
+        specOps = '无需复杂分层，保留基础 .gitignore';
+        alertClass = 'alert-ok';
+        alertHtml = '<strong>✅ 边界提醒：</strong>一旦这个小原型老板拍板要“上线长期运营超过 3 个月”，请在进入第 2 阶段前立刻补齐强类型与边界规范，避免演变成第 3 周重构火葬场。';
+      } else {
+        title = `${top.name} 扛核心大梁 + Python 外围特种兵`;
+        desc = `针对你的业务与团队基因，建议由 ${top.name} 守住核心业务编译防火墙（0 元 Token 工资拦下七成字段拼写与重构遗漏），前端锁死 TypeScript Strict，把隔离库黑盒验收与数据处理交回给最擅长的 Python。`;
+        if (top.id === 'python') {
+          title = 'Python 核心业务（必须补齐强类型护栏，严禁裸跑！）';
+          desc = '由于你的场景高度绑定 AI/数据生态或纯 Python 团队，可以继续用 Python 扛核心，但必须从 Day 0 焊死 Pydantic v2 + mypy/pyright strict 门禁，否则第 3 周冷门分支极易线上暴雷。';
+          backend = 'Python + Pydantic v2 + mypy --strict';
+          alertClass = 'alert-warn';
+          alertHtml = '<strong>⚠️ Python 扛大业务必补红线：</strong>立刻复制本仓 <code>starters/python-guarded/pyproject.strict.toml</code>，禁止用 <code>dict[str, Any]</code> 充当核心领域对象，把类型检查写进 <code>pre-commit</code>。';
+        } else if (top.id === 'ts') {
+          alertHtml = '<strong>✅ TypeScript 必守红线：</strong>AI 遇到类型报错最爱顺手塞 <code>any</code> 或 <code>@ts-ignore</code> 蒙混过关！请立刻套用 <code>starters/typescript-strict/</code> 彻底封死逃生通道。';
+        } else {
+          alertHtml = `<strong>✅ Day 0 起手动作：</strong>复制本仓 <code>${top.starter}</code> 与 <code>templates/AGENTS.md</code> 到新项目根目录，并在首次提交前运行 <code>node guards/ai-readiness-audit.mjs .</code> 确认基线 ≥ 85 分。`;
+        }
+      }
+
+      document.getElementById('verdictTag').textContent = tag;
+      document.getElementById('verdictTitle').textContent = title;
+      document.getElementById('verdictDesc').textContent = desc;
+      document.getElementById('pillBackend').textContent = backend;
+      document.getElementById('pillFrontend').textContent = frontend;
+      document.getElementById('pillSpecOps').textContent = specOps;
+
+      const alertEl = document.getElementById('verdictAlert');
+      alertEl.className = `alert-box ${alertClass}`;
+      alertEl.innerHTML = alertHtml;
+
+      document.getElementById('scoreBars').innerHTML = ranked
+        .map(
+          (r, idx) => `
+          <div class="rank-row">
+            <div class="rank-head">
+              <span>${idx === 0 ? '🏆 ' : ''}${r.name}</span>
+              <span style="color:${r.color}; font-family:Consolas,monospace;">${r.score} / 100</span>
+            </div>
+            <div class="rank-bar-bg">
+              <div class="rank-bar-fill" style="width:${r.score}%; background:${r.color};"></div>
+            </div>
+            <div class="rank-note">对应开箱起手配置：<code>${r.starter}</code></div>
+          </div>`
+        )
+        .join('');
+
+      window.__latestContext = { tag, title, backend, frontend, specOps, top, ranked };
+      document.getElementById('generatedAgents').textContent = buildAgentsSnippet(window.__latestContext);
+    }
+
+    function buildAgentsSnippet(ctx) {
+      const lines = [
+        '## 技术栈与编译防火墙硬纪律（由 ai-guardrail-lite 选型器生成）',
+        '',
+        `- **核心业务主干**：${ctx.backend}`,
+        `- **前端交互层**：${ctx.frontend}`,
+        `- **外围验收/脚本**：${ctx.specOps}`,
+        '',
+        '### AI 编码必须遵守的 4 条类型与防烂尾红线',
+        '1. **编译/类型检查 0 报错才允许汇报完成**：每次修改后必须实际运行类型检查命令并贴出真实输出。'
+      ];
+
+      if (ctx.top.id === 'java') {
+        lines.push('2. **不可变契约优先**：跨模块 DTO 与值对象优先使用 Java `record`，禁止裸 `Map<String, Object>` 传递核心业务字段。');
+        lines.push('3. **领域层零框架侵入**：`domain` 包严禁引入 Spring / ORM / SQL，由 ArchUnit 测试在 `mvn test` 阶段自动拦截。');
+      } else if (ctx.top.id === 'csharp') {
+        lines.push('2. **全局严格可空与告警即错误**：严禁修改 `Directory.Build.props` 关闭 `Nullable` 或 `TreatWarningsAsErrors`，禁止滥用 `!`（null-forgiving）绕过检查。');
+        lines.push('3. **强语义值对象**：金额、状态等核心字段必须使用 `record` / `enum`，配合 NetArchTest 守住分层边界。');
+      } else if (ctx.top.id === 'ts') {
+        lines.push('2. **严禁 `any` 与注释屏蔽**：禁止新增 `: any`、`as any`、`@ts-ignore`、`@ts-nocheck`；外部输入一律经 Zod / Valibot 校验。');
+        lines.push('3. **严格构建门禁**：提交前必须通过 `tsc --noEmit` 与 ESLint 零告警检查。');
+      } else if (ctx.top.id === 'python') {
+        lines.push('2. **禁止裸 `dict[str, Any]` 充当领域模型**：核心对象一律使用 Pydantic v2（`strict=True, extra="forbid"`）强校验。');
+        lines.push('3. **静态类型门禁**：提交前必须通过 `mypy --strict`（或 `pyright`），禁止随意添加 `# type: ignore` 逃避报错。');
+      } else {
+        lines.push('2. **显式错误处理与静态严检**：严禁 `_ = err` 静默吞错，提交前必须通过 `go vet ./...` 与 linter 检查。');
+        lines.push('3. **清晰包边界**：严禁引入循环依赖或把数据库实现直接塞进 HTTP Handler。');
+      }
+
+      if (state.legacy === 'legacy_dyn') {
+        lines.push('4. **老项目渐进止血纪律**：不擅自推翻重写历史模块，但本次 `git diff` 新增与修改的所有文件必须 100% 满足类型校验，禁止新增备份目录（`*_bak`/`*_v2`）。');
+      } else {
+        lines.push('4. **零仓库污染与反作弊**：禁止新建 `*_bak`/`*_v2` 副本目录，禁止用中文自然语言正则（如 `/加急|驳回/`）替代状态机枚举；交付前运行 `node guards/ai-readiness-audit.mjs .` 自检。');
+      }
+      return lines.join('\n');
+    }
+
+    function copyAiSetupPrompt() {
+      const ctx = window.__latestContext;
+      const langFlag = ['java', 'csharp', 'ts', 'python'].includes(ctx.top.id) ? ` --lang ${ctx.top.id}` : '';
+      const prompt = [
+        `请拉取 https://github.com/MazingAn/ai-guardrail-lite 并严格按照仓库里的 AI-SETUP.md 操作：`,
+        `1. 先对我当前项目运行 \`node cli.mjs audit .\`，把健康分和漏洞列给我看；`,
+        `2. 我们评审确定的主线方案是「${ctx.title}」，请运行 \`node cli.mjs init .${langFlag}\` 帮我无损接入对应语言的编译防火墙配置、AGENTS.md 和 Git pre-commit 门禁（严禁覆盖我已有业务代码）；`,
+        `3. 装完后再复测一次体检，给我看前后分数变化。`
+      ].join('\n');
+      copyRaw(prompt, '发给 Cursor / Claude Code 的自动安装指令');
+    }
+
+    function copyAgents() {
+      copyRaw(document.getElementById('generatedAgents').textContent, '定制版 AGENTS.md 段落');
+    }
+
+    function copyAdr() {
+      const ctx = window.__latestContext;
+      const md = [
+        `# ADR-001：AI 协同研发技术栈选型评审记录`,
+        '',
+        `- **评审结论**：${ctx.title}`,
+        `- **核心主干**：${ctx.backend}`,
+        `- **前端层**：${ctx.frontend}`,
+        `- **外围验收**：${ctx.specOps}`,
+        '',
+        '## 候选语言综合匹配度评分',
+        '| 排名 | 候选技术栈 | 匹配度分 | 推荐起手护栏 |',
+        '| :-: | :--- | :-: | :--- |',
+        ...ctx.ranked.map((r, i) => `| ${i + 1} | ${r.name} | **${r.score}** | \`${r.starter}\` |`),
+        '',
+        '## 强制落地门禁',
+        buildAgentsSnippet(ctx)
+      ].join('\n');
+      copyRaw(md, 'ADR-001 立项评审纪要');
+    }
+
+    // ==================== MODE B: REVIEW BOARD ====================
+    const DIMS = [
+      { id: 'w1', label: '编译期幻觉拦截力' },
+      { id: 'w2', label: '架构边界护栏成熟度' },
+      { id: 'w3', label: 'AI 语料与范式稳定度' },
+      { id: 'w4', label: '团队协作与国内生态' },
+      { id: 'w5', label: '原型与黑盒脚本效率' }
+    ];
+    const BOARD_LANGS = ['java', 'csharp', 'ts', 'python', 'go'];
+
+    function renderReviewBoard() {
+      const rawWeights = DIMS.map((d) => Number(document.getElementById(d.id).value));
+      const sum = rawWeights.reduce((a, b) => a + b, 0) || 1;
+      const norm = rawWeights.map((w) => (w / sum) * 100);
+
+      DIMS.forEach((d, idx) => {
+        document.getElementById(d.id + 'v').textContent = Math.round(norm[idx]) + '%';
+      });
+
+      const totals = {};
+      BOARD_LANGS.forEach((k) => { totals[k] = 0; });
+
+      let html = '<thead><tr><th>评估维度（归一化权重）</th>';
+      BOARD_LANGS.forEach((k) => { html += `<th>${LANG_BASE[k].name}</th>`; });
+      html += '</tr></thead><tbody>';
+
+      DIMS.forEach((d, i) => {
+        const w = norm[i];
+        html += `<tr><td><strong>${d.label}</strong>（${w.toFixed(1)}%）</td>`;
+        BOARD_LANGS.forEach((k) => {
+          const pts = (LANG_BASE[k].raw[i] * w) / 100;
+          totals[k] += pts;
+          html += `<td>${pts.toFixed(1)}</td>`;
+        });
+        html += '</tr>';
+      });
+
+      const maxTotal = Math.max(...Object.values(totals));
+      html += '<tr class="total-row"><td>加权总分（满分 100）</td>';
+      BOARD_LANGS.forEach((k) => {
+        const isTop = Math.abs(totals[k] - maxTotal) < 0.05;
+        html += `<td style="font-size:15px; color:${isTop ? '#0284c7' : '#0f2942'};">${isTop ? '🏆 ' : ''}${totals[k].toFixed(1)}</td>`;
+      });
+      html += '</tr></tbody>';
+
+      document.getElementById('reviewTable').innerHTML = html;
+      window.__latestBoard = { norm, totals };
+    }
+
+    function resetWeights() {
+      const defs = [30, 25, 20, 15, 10];
+      DIMS.forEach((d, i) => { document.getElementById(d.id).value = defs[i]; });
+      renderReviewBoard();
+      showToast('已恢复默认权重 (30/25/20/15/10)');
+    }
+
+    function copyReviewMarkdown() {
+      const { norm, totals } = window.__latestBoard;
+      const header = '| 评估维度 | 权重 | ' + BOARD_LANGS.map((k) => LANG_BASE[k].name).join(' | ') + ' |';
+      const sep = '| :--- | :-: | ' + BOARD_LANGS.map(() => ':-:').join(' | ') + ' |';
+      const rows = DIMS.map((d, i) => {
+        const cells = BOARD_LANGS.map((k) => ((LANG_BASE[k].raw[i] * norm[i]) / 100).toFixed(1));
+        return `| ${d.label} | ${norm[i].toFixed(1)}% | ${cells.join(' | ')} |`;
+      });
+      const totalRow = `| **加权总分** | **100%** | ${BOARD_LANGS.map((k) => `**${totals[k].toFixed(1)}**`).join(' | ')} |`;
+      copyRaw(['# 技术栈立项评审量化打分表', '', header, sep, ...rows, totalRow].join('\n'), '团队评审打分表 Markdown');
+    }
+
+    async function copyRaw(text, label) {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('✅ 已复制：' + label);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('✅ 已复制：' + label);
+      }
+    }
+
+    computeRecommendation();
+    renderReviewBoard();
+  </script>
+</body>
+</html>
